@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Boot menu for the Galaxy Watch 4 (SM-R870). See README.md.
+# Boot menu for the Galaxy Watch 4 (SM-R870) and Watch 4 Classic (SM-R890). See README.md.
 #
 #   ./build.sh program                    src -> out/bootmenu (static aarch64)
 #   ./build.sh insert <boot.img> <out>    boot image with the menu
@@ -14,7 +14,7 @@ set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 MAGISKBOOT=${MAGISKBOOT:-$here/tools/magiskboot}
 BUILD_IMAGE=${BUILD_IMAGE:-localhost/gw4-bootmenu-build}
-SIZE_BOOT=37748736   # boot partition of the SM-R870
+SIZE_BOOT=37748736   # boot partition of the SM-R870 and the SM-R890
 DIR=.bootmenu        # in the ramdisk, see src/init.c
 
 die() { echo "error: $*" >&2; exit 1; }

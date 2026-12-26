@@ -1,7 +1,8 @@
 # Boot menu for the Galaxy Watch 4
 
 A menu at power-on that starts One UI or a system in a DSU slot, such as Wear OS from the Pixel Watch or
-AsteroidOS, on a Samsung Galaxy Watch 4 (SM-R870).
+AsteroidOS, on a Samsung Galaxy Watch 4 (SM-R870). The same program is meant for the Watch 4 Classic (SM-R890),
+where it is not tested yet; the bezel does nothing in the menu.
 
 ![The menu: One UI, Pixel (Wear OS), AsteroidOS](docs/menu.png)
 
