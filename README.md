@@ -1,8 +1,8 @@
 # Boot menu for the Galaxy Watch 4
 
 A menu at power-on that starts One UI or a system in a DSU slot, such as Wear OS from the Pixel Watch or
-AsteroidOS, on a Samsung Galaxy Watch 4 (SM-R870). The same program is meant for the Watch 4 Classic (SM-R890),
-where it is not tested yet; the bezel does nothing in the menu.
+AsteroidOS, on a Samsung Galaxy Watch 4 (SM-R870). The same program runs on the Watch 4 Classic (SM-R890), tested
+with One UI 6 and AsteroidOS; the bezel does nothing in the menu.
 
 ![The menu: One UI, Pixel (Wear OS), AsteroidOS](docs/menu.png)
 
@@ -32,6 +32,17 @@ adb push boot-menu.img /data/local/tmp/
 adb shell "su -c 'dd if=/data/local/tmp/boot-menu.img of=/dev/block/by-name/boot bs=1M conv=fsync'"
 ```
 
+On the SM-R890 AsteroidOS also needs `dsu-fix`, or the watch restarts a few seconds after the slot is chosen:
+
+```sh
+./build.sh dsu-fix boot-menu.img boot-menu-fix.img
+```
+
+and `boot-menu-fix.img` is the one to flash. Android's first-stage init wants to open `vbmeta` before it mounts a
+slot. The fstab patched by Magisk has no `avb` left, so `vbmeta` is not there yet, the slot is not mounted and init
+exits: `Attempted to kill init! exitcode=0x00000100`. The command empties the name of the key folder for slots in
+that init, one byte. One UI starts as before.
+
 To update Magisk in the boot image, remove the menu first (`./build.sh remove boot-menu.img boot.img`) and
 insert it again afterwards.
 
@@ -53,7 +64,7 @@ In recovery and charging mode, and when a one-shot boot is armed already, there 
 
 ## Build
 
-Needs podman (or `CC=aarch64-linux-gnu-gcc`), `cpio`, `gzip`, Python 3 and the x86_64 `magiskboot` from a
+Needs podman (or `CC=aarch64-linux-gnu-gcc`), `cpio`, `gzip`, `xz`, Python 3 and the x86_64 `magiskboot` from a
 Magisk APK, in `tools/` or as `MAGISKBOOT`. `./build.sh test` runs the tests on the computer; those in qemu
 need a kernel from `tests/kernel.sh <linux-4.19.y source>`.
 

@@ -4,6 +4,7 @@
 #   ./build.sh program                    src -> out/bootmenu (static aarch64)
 #   ./build.sh insert <boot.img> <out>    boot image with the menu
 #   ./build.sh remove <boot.img> <out>    boot image without it
+#   ./build.sh dsu-fix <boot.img> <out>   systems in DSU slots start without vbmeta
 #   ./build.sh test                       host and qemu tests
 #
 # CC or a podman image with aarch64-linux-gnu-gcc (BUILD_IMAGE, built from
@@ -101,6 +102,40 @@ cmd_remove() {
     repack "$src" "$tmp" "$dst"
 }
 
+# Android's first-stage init gives the /system of a DSU slot the key folder /avb,
+# and a partition with keys makes it open vbmeta first. Magisk has taken avb out of
+# the fstab, so on the SM-R890 vbmeta is not there yet: the slot is not mounted and init exits
+# with 1 ("Attempted to kill init! exitcode=0x00000100"). An empty name for the
+# folder means no keys. Used for slots only; One UI starts as before.
+cmd_dsu_fix() {
+    local src dst
+    src=$(realpath "${1:?boot.img}") dst=$(realpath -m "${2:?output}")
+    [[ $src != "$dst" ]] || die "the output would overwrite the input"
+    tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
+    unpack "$src" "$tmp"
+    has "$tmp" .backup/init.xz || die "$src: no .backup/init.xz, not patched with Magisk?"
+    cp "$tmp/ramdisk.raw" "$tmp/before"
+    get "$tmp" .backup/init.xz init.xz
+    xz -dc "$tmp/init.xz" > "$tmp/init.old"
+    python3 -I - "$tmp/init.old" "$tmp/init.new" <<'PY' || die "$src not changed"
+import sys
+data = open(sys.argv[1], 'rb').read()
+old, new = b'\0/avb\0_gsi\0', b'\0\0avb\0_gsi\0'
+if data.count(new) == 1 and not data.count(old):
+    sys.exit('has the fix already')
+if data.count(old) != 1:
+    sys.exit('the key folder is not in this init exactly once')
+open(sys.argv[2], 'wb').write(data.replace(old, new))
+PY
+    xz --check=crc32 --lzma2=dict=8MiB -9 -c "$tmp/init.new" > "$tmp/new.xz"
+    edit "$tmp" "add 750 .backup/init.xz new.xz"
+    get "$tmp" .backup/init.xz init.check
+    xz -dc "$tmp/init.check" | cmp - "$tmp/init.new" || die "the new init is damaged"
+    repack "$src" "$tmp" "$dst"
+    echo "ramdisk:"
+    diff <(list "$tmp/before") <(list "$tmp/ramdisk.raw") || true
+}
+
 cmd_test() { "$here/tests/host.sh" && "$here/tests/qemu.sh"; }
 
 case ${1:-} in
@@ -108,6 +143,9 @@ case ${1:-} in
     insert|remove)
         [[ -x $MAGISKBOOT ]] || die "magiskboot not found at $MAGISKBOOT"
         "cmd_$1" "${@:2}" ;;
+    dsu-fix)
+        [[ -x $MAGISKBOOT ]] || die "magiskboot not found at $MAGISKBOOT"
+        cmd_dsu_fix "${@:2}" ;;
     test) cmd_test ;;
-    *) sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
+    *) sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
 esac
