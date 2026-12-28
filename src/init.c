@@ -537,6 +537,11 @@ static int settle(int sys, int new_def, int timed_out)
 
 /* ---------- PID 1 ---------- */
 
+/* An init of its own for the slot "asteroid", without Android's in between: if the
+ * ramdisk has one, that slot is not armed but started with it. */
+#define DIRECT "/.asteroid/init"
+static int direct;
+
 static void menu(void)
 {
     enum dsu_state st;
@@ -583,6 +588,11 @@ static void menu(void)
 #endif
     if (slot < 0 || slot >= SLOT_N)
         return;
+    if (!strcmp(slot_name[slot], "asteroid") && !access(DIRECT, X_OK)) {
+        say("slot %s starts with its own init", slot_name[slot]);
+        direct = 1;
+        return;
+    }
     if ((fd = mount_fs(BLK, META, 1)) < 0) {
         say("metadata does not mount read-write: %s", strerror(errno));
         return;
@@ -631,6 +641,8 @@ static void handover(void)
     for (unsigned i = 0; i < 5; i++)
         unlink(nodes[i]);
     rmdir(DIR_);
+    if (direct)
+        execve(DIRECT, (char *[]){DIRECT, NULL}, g_envp);
     execve("/init", g_argv, g_envp);
     execve(PREV, g_argv, g_envp);
 }

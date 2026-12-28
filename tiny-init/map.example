@@ -1,0 +1,6 @@
+# AsteroidOS alone: One UI's "system" in super and all of userdata as one disk
+root super 0 7892744 2048
+root userdata 7892744 17465344 0
+vendor super 0 277008 7895040
+product super 0 1136208 8173568
+odm super 0 8496 9310208
