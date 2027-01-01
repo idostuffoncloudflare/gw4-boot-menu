@@ -1,6 +1,7 @@
 # Boot menu for the Galaxy Watch 4
 
-R890 im too lazy to edit this bra <img width="296" height="296" alt="image" src="https://github.com/user-attachments/assets/fc17a668-3046-4ac3-81d6-0b45ebc17235" />
+R890 im too lazy to edit this bra 
+<img width="296" height="296" alt="image" src="https://github.com/user-attachments/assets/fc17a668-3046-4ac3-81d6-0b45ebc17235" />
 
 
 A menu at power-on that starts One UI or a system in a DSU slot, such as Wear OS from the Pixel Watch or
